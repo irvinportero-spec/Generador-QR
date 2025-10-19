@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador QR - Productos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 30px;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .qr-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+        }
+        
+        .qr-container.active {
+            display: block;
+        }
+        
+        #qrcode {
+            display: inline-block;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        
+        .product-info {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: left;
+        }
+        
+        .product-info h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .product-info p {
+            color: #666;
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        
+        .product-info strong {
+            color: #333;
+        }
+        
+        .btn-download {
+            background: #28a745;
+            margin-top: 15px;
+        }
+        
+        .btn-download:hover {
+            box-shadow: 0 5px 20px rgba(40, 167, 69, 0.4);
+        }
+        
+        .icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 Generador de QR</h1>
+        <p class="subtitle">Para productos y servicios</p>
+        
+        <form id="productForm">
+            <div class="form-group">
+                <label for="productName">Nombre del Producto</label>
+                <input type="text" id="productName" placeholder="Ej: Camiseta Personalizada" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="features">Características</label>
+                <textarea id="features" placeholder="Ej: 100% algodón, talla M, color azul..." required></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="price">Precio</label>
+                <input type="text" id="price" placeholder="Ej: $25.00" required>
+            </div>
+            
+            <button type="submit" class="btn">✨ Generar Código QR</button>
+        </form>
+        
+        <div class="qr-container" id="qrContainer">
+            <div class="icon">✅</div>
+            <h3>¡QR Generado Exitosamente!</h3>
+            <div id="qrcode"></div>
+            
+            <div class="product-info">
+                <h3 id="displayName"></h3>
+                <p><strong>Características:</strong> <span id="displayFeatures"></span></p>
+                <p><strong>Precio:</strong> <span id="displayPrice"></span></p>
+            </div>
+            
+            <button class="btn btn-download" onclick="downloadQR()">⬇️ Descargar QR</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        let qrCode = null;
+        let currentData = '';
+        
+        document.getElementById('productForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('productName').value;
+            const features = document.getElementById('features').value;
+            const price = document.getElementById('price').value;
+            
+            // Formato de los datos para el QR
+            currentData = `Producto: ${name}\nCaracterísticas: ${features}\nPrecio: ${price}`;
+            
+            // Mostrar información del producto
+            document.getElementById('displayName').textContent = name;
+            document.getElementById('displayFeatures').textContent = features;
+            document.getElementById('displayPrice').textContent = price;
+            
+            // Limpiar QR anterior si existe
+            document.getElementById('qrcode').innerHTML = '';
+            
+            // Generar nuevo QR
+            qrCode = new QRCode(document.getElementById('qrcode'), {
+                text: currentData,
+                width: 256,
+                height: 256,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            
+            // Mostrar contenedor del QR
+            document.getElementById('qrContainer').classList.add('active');
+            
+            // Scroll suave hacia el QR
+            setTimeout(() => {
+                document.getElementById('qrContainer').scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'nearest' 
+                });
+            }, 100);
+        });
+        
+        function downloadQR() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (canvas) {
+                const url = canvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                const productName = document.getElementById('productName').value.replace(/[^a-z0-9]/gi, '_');
+                a.download = `QR_${productName}.png`;
+                a.href = url;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+        }
+    </script>
+</body>
+</html>
